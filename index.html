@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#cfe9c9">
+  <meta name="description" content="猫猫吃鱼：在无边无际的池塘里吃掉小鱼，长成一条好长好长的猫。">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="猫猫吃鱼">
+  <title>猫猫吃鱼 · 一口一口长长长</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='26' fill='%23ff9357'/%3E%3Cpath d='M50 49c-13 0-25 11-25 21 0 9 7 13 14 13 5 0 7-2 11-2s6 2 11 2c7 0 14-4 14-13 0-10-12-21-25-21Z' fill='%23fff8e8'/%3E%3Ccircle cx='22' cy='38' r='8' fill='%23fff8e8'/%3E%3Ccircle cx='38' cy='23' r='8' fill='%23fff8e8'/%3E%3Ccircle cx='62' cy='23' r='8' fill='%23fff8e8'/%3E%3Ccircle cx='78' cy='38' r='8' fill='%23fff8e8'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="menu" data-stage="morning">
+  <div id="app">
+    <!-- 游戏主画面 -->
+    <canvas id="game" aria-label="猫猫吃鱼游戏画面"></canvas>
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+
+    <!-- 顶栏：品牌 / HUD / 操作按钮 -->
+    <header class="topbar">
+      <div class="brand" aria-label="猫猫吃鱼">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 13.2c-2.4 0-5.4 2.7-5.4 5 0 1.9 1.5 2.9 3.3 2.9 1 0 1.5-.4 2.1-.4s1.1.4 2.1.4c1.8 0 3.3-1 3.3-2.9 0-2.3-3-5-5.4-5Z"/><ellipse cx="5.3" cy="10.1" rx="2" ry="2.6" transform="rotate(-20 5.3 10.1)"/><ellipse cx="9.7" cy="6.1" rx="2" ry="2.7" transform="rotate(-8 9.7 6.1)"/><ellipse cx="14.3" cy="6.1" rx="2" ry="2.7" transform="rotate(8 14.3 6.1)"/><ellipse cx="18.7" cy="10.1" rx="2" ry="2.6" transform="rotate(20 18.7 10.1)"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">猫猫吃鱼</span>
+          <span class="brand-sub">CAT SNAKE</span>
+        </span>
+      </div>
+
+      <div class="hud" id="hud" aria-label="游戏数据">
+        <div class="hud-chip">
+          <span class="hud-label">长度</span>
+          <span class="hud-value" id="hudLength">3</span>
+        </div>
+        <div class="hud-chip">
+          <span class="hud-label">得分</span>
+          <span class="hud-value" id="hudScore">0</span>
+        </div>
+        <div class="hud-chip hud-chip--best">
+          <span class="hud-label">最高</span>
+          <span class="hud-value" id="hudBest">—</span>
+        </div>
+        <div class="effects" id="effects" aria-live="polite"></div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="icon-btn btn-pause" id="btnPause" aria-label="暂停游戏" title="暂停 (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnSound" aria-label="关闭音效" title="音效开关" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.2 4.8 6.6 8.6H3.4v6.8h3.2l4.6 3.8V4.8Z" fill="currentColor"/><path d="M15.2 8.5a4.4 4.4 0 0 1 0 7M18 5.8a8.2 8.2 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="icon-btn btn-settings" id="btnSettings" aria-label="游戏设置" title="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 阶段侧边栏（随得分切换主题色与阶段） -->
+    <aside class="stage-panel" id="stagePanel" aria-label="当前阶段">
+      <div class="stage-top">
+        <span class="stage-icon" id="stageIcon" aria-hidden="true">🌿</span>
+        <div class="stage-titles">
+          <span class="stage-badge" id="stageBadge">阶段 1 / 5</span>
+          <strong class="stage-name" id="stageName">清晨池塘</strong>
+        </div>
+      </div>
+      <div class="stage-track" aria-hidden="true">
+        <span class="stage-bar" id="stageBar"></span>
+      </div>
+      <div class="stage-next" id="stageNext">距「午后晴空」还差 500 分</div>
+      <div class="stage-desc" id="stageDesc">微风拂过薄荷色的水面</div>
+    </aside>
+
+    <!-- 键位提示 / 触屏方向盘 -->
+    <div class="play-hint" aria-hidden="true">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>方向键</kbd> 移动</span>
+      <i></i>
+      <span><kbd>P</kbd> 暂停</span>
+    </div>
+    <div class="joystick-hint" id="joystickHint" aria-hidden="true">
+      <span class="joystick-hint-ring"></span>
+      <span>下半屏任意处按住拖动转向</span>
+    </div>
+    <div class="joystick" id="joystick" aria-hidden="true">
+      <div class="joystick-base">
+        <span class="joystick-dir joystick-dir--up"></span>
+        <span class="joystick-dir joystick-dir--right"></span>
+        <span class="joystick-dir joystick-dir--down"></span>
+        <span class="joystick-dir joystick-dir--left"></span>
+      </div>
+      <div class="joystick-knob" id="joystickKnob">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 13.2c-2.4 0-5.4 2.7-5.4 5 0 1.9 1.5 2.9 3.3 2.9 1 0 1.5-.4 2.1-.4s1.1.4 2.1.4c1.8 0 3.3-1 3.3-2.9 0-2.3-3-5-5.4-5Z"/><ellipse cx="5.3" cy="10.1" rx="2" ry="2.6" transform="rotate(-20 5.3 10.1)"/><ellipse cx="10" cy="6.1" rx="2" ry="2.7" transform="rotate(-8 10 6.1)"/><ellipse cx="14" cy="6.1" rx="2" ry="2.7" transform="rotate(8 14 6.1)"/><ellipse cx="18.7" cy="10.1" rx="2" ry="2.6" transform="rotate(20 18.7 10.1)"/></svg>
+      </div>
+    </div>
+
+    <!-- 主菜单：全屏活体池塘 + 通透浮岛 -->
+    <section id="screen-menu" class="overlay overlay-menu is-open" aria-label="主菜单">
+      <canvas id="heroCanvas" class="hero-bg-canvas" aria-label="一只长长的猫猫在无边池塘里追逐小鱼游动"></canvas>
+      <div class="hero-bg-scrim" aria-hidden="true"></div>
+
+      <div class="menu-stage-bar" role="group" aria-label="预览池塘时段氛围">
+        <span class="menu-stage-label">池塘时段</span>
+        <div class="menu-stage-pills">
+          <button type="button" class="stage-pill" data-preview-stage="morning" aria-pressed="true" title="清晨池塘"><span>🌿</span><i>清晨</i></button>
+          <button type="button" class="stage-pill" data-preview-stage="sunny" aria-pressed="false" title="午后晴空"><span>☀️</span><i>午后</i></button>
+          <button type="button" class="stage-pill" data-preview-stage="sunset" aria-pressed="false" title="晚霞鲤池"><span>🌅</span><i>晚霞</i></button>
+          <button type="button" class="stage-pill" data-preview-stage="night" aria-pressed="false" title="萤火夜塘"><span>🌙</span><i>夜塘</i></button>
+          <button type="button" class="stage-pill" data-preview-stage="starlight" aria-pressed="false" title="星空梦境"><span>✨</span><i>星空</i></button>
+        </div>
+      </div>
+
+      <div class="menu-layout">
+        <div class="menu-left">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span class="eyebrow-text">喵～ 池塘开饭啦</span>
+            <span class="eyebrow-spark">✦</span>
+          </div>
+          <h1 class="hero-title">
+            <span class="title-cn">猫猫吃鱼</span>
+            <svg class="title-swoosh" viewBox="0 0 300 22" aria-hidden="true" preserveAspectRatio="none"><path d="M6 13C55 4 103 17 154 10S246 4 294 11" fill="none" stroke="#ffc94f" stroke-width="7.5" stroke-linecap="round"/></svg>
+            <span class="title-en">CAT SNAKE · INFINITE POND</span>
+          </h1>
+          <p class="hero-lead">在无边无际的池塘里吃掉小鱼，<br>长成一条<strong>好长好长</strong>的猫。</p>
+
+          <div class="menu-setup">
+            <div class="menu-skins" role="radiogroup" aria-label="快速切换猫咪">
+              <button type="button" class="menu-skin-chip" data-skin="starcat" role="radio" aria-checked="true">
+                <span class="menu-skin-avatar"><canvas class="skin-preview" data-skin="starcat" width="112" height="112" aria-hidden="true"></canvas></span>
+                <span class="menu-skin-meta">
+                  <b>星芒猫猫</b>
+                  <i>蓝紫双丸子</i>
+                </span>
+              </button>
+              <button type="button" class="menu-skin-chip" data-skin="dragoncat" role="radio" aria-checked="false">
+                <span class="menu-skin-avatar"><canvas class="skin-preview" data-skin="dragoncat" width="112" height="112" aria-hidden="true"></canvas></span>
+                <span class="menu-skin-meta">
+                  <b>白龙猫猫</b>
+                  <i>羽翼小鳞尾</i>
+                </span>
+              </button>
+            </div>
+
+            <div class="menu-mode-row">
+              <div class="menu-diffs" role="radiogroup" aria-label="快速选择难度">
+                <button type="button" class="menu-diff-pill" data-difficulty="easy" role="radio" aria-checked="false">🌱 悠闲</button>
+                <button type="button" class="menu-diff-pill" data-difficulty="normal" role="radio" aria-checked="true">✨ 普通</button>
+                <button type="button" class="menu-diff-pill" data-difficulty="hard" role="radio" aria-checked="false">🔥 高手</button>
+              </div>
+              <button type="button" class="menu-casual-pill" id="btnMenuCasual" role="switch" aria-checked="false" title="休闲模式：撞到自己或石头不结束，长度减半并短暂无敌">
+                <span>🎈</span><i>休闲</i>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button type="button" id="btnStart" class="btn btn-primary btn-lg btn-start">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12c3-4.2 7.5-4.9 11.2-1.2 1.5-1.2 3.1-2.4 5.1-3-.7 1.5-.7 2.8-.1 4.2.6 1.4.6 2.7.1 4.2-2 .6-3.6-.6-5.1-1.8-3.7 3.7-8.2 3-11.2-1.2Z" fill="currentColor"/><circle cx="8.9" cy="10.6" r="1.15" fill="#fff8ec"/></svg>
+              <span>开始吃鱼</span>
+              <span class="btn-enter">Enter</span>
+            </button>
+            <div class="menu-subactions">
+              <button type="button" id="btnHelp" class="btn btn-soft menu-glass-btn">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 5 .7c0 1.7-2.6 2-2.6 3.8"/><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"/></svg>
+                <span>怎么玩</span>
+              </button>
+              <button type="button" id="btnScores" class="btn btn-soft menu-glass-btn">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11"/></svg>
+                <span>排行榜</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-meta">
+            <div class="meta-item">
+              <span class="keycaps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+              <span>/ 方向键</span>
+            </div>
+            <span class="meta-dot" aria-hidden="true"></span>
+            <div class="meta-item">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg>
+              <span>触屏滑动</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-right">
+          <div class="menu-right-top">
+            <div class="hero-best">
+              <span class="hero-best-kicker">🏆 本机最高</span>
+              <span class="hero-best-val"><b id="menuBest">—</b><i>格</i></span>
+            </div>
+            <button type="button" class="hero-feature-pill" id="btnMenuPowers" title="查看全部 10 种神奇道具与玩法">
+              <span aria-hidden="true">🎁</span>
+              <span>10 种道具 · 随机障碍</span>
+            </button>
+          </div>
+          <ul class="legend-list" aria-label="鱼类图鉴">
+            <li class="legend-item">
+              <span class="legend-icon legend-icon--normal"><canvas class="legend-canvas" data-fish="normal" width="84" height="84" aria-hidden="true"></canvas></span>
+              <span class="legend-text"><b>普通鱼</b><i>+1 长 · +10 分</i></span>
+            </li>
+            <li class="legend-item">
+              <span class="legend-icon legend-icon--gold"><canvas class="legend-canvas" data-fish="gold" width="84" height="84" aria-hidden="true"></canvas></span>
+              <span class="legend-text"><b>金鱼</b><i>+5 长 · +25 分</i></span>
+            </li>
+            <li class="legend-item">
+              <span class="legend-icon legend-icon--rainbow"><canvas class="legend-canvas" data-fish="rainbow" width="84" height="84" aria-hidden="true"></canvas></span>
+              <span class="legend-text"><b>彩虹鱼</b><i>+50 长 · 10s</i></span>
+            </li>
+            <li class="legend-item">
+              <span class="legend-icon legend-icon--puffer"><canvas class="legend-canvas" data-fish="puffer" width="84" height="84" aria-hidden="true"></canvas></span>
+              <span class="legend-text"><b>河豚</b><i>−3 长度 · 最短 3</i></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 暂停 -->
+    <section id="screen-pause" class="overlay overlay-center" aria-hidden="true" aria-label="游戏暂停">
+      <div class="over-card pause-card">
+        <div class="pause-art" aria-hidden="true">
+          <span class="pause-art-moon">🌙</span>
+          <span class="pause-art-paw">🐾</span>
+        </div>
+        <h2 class="over-title">歇一会儿</h2>
+        <p class="over-sub">小鱼们都停下来等你啦。</p>
+        <div class="over-actions">
+          <button type="button" id="btnResume" class="btn btn-primary btn-lg">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.3 5.2v13.6a.8.8 0 0 0 1.2.7l10.5-6.8a.8.8 0 0 0 0-1.4L9.5 4.5a.8.8 0 0 0-1.2.7Z" fill="currentColor"/></svg>
+            <span>继续游戏</span>
+          </button>
+          <div class="btn-row">
+            <button type="button" id="btnPauseSettings" class="btn btn-soft btn-compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+              <span>设置</span>
+            </button>
+            <button type="button" id="btnRestartFromPause" class="btn btn-soft btn-compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-.7 4.4"/><path d="M20 4.5v6.8h-6.8"/></svg>
+              <span>重新开始</span>
+            </button>
+            <button type="button" id="btnMenuFromPause" class="btn btn-soft btn-compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7.5 9 7.5"/><path d="M5.5 9.8v9.7h13V9.8"/></svg>
+              <span>回主页</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 游戏结束 -->
+    <section id="screen-over" class="overlay overlay-center overlay-over" aria-hidden="true" aria-label="游戏结束">
+      <div class="over-card result-card">
+        <div class="result-head">
+          <canvas id="overCat" width="152" height="152" aria-hidden="true"></canvas>
+          <div class="result-head-text">
+            <div class="new-record" id="overNewRecord" hidden><span>✦</span> 新纪录 <span>✦</span></div>
+            <div class="casual-note" id="overCasualNote" hidden>🎈 休闲模式本局未计入排行榜</div>
+            <h2 class="over-title" id="overTitle">哎呀，吃到自己啦！</h2>
+            <p class="over-sub" id="overSub">没关系，猫猫最擅长从头再来。</p>
+          </div>
+        </div>
+        <div class="result-stats">
+          <div class="stat stat--main">
+            <span class="stat-label">本次长度</span>
+            <span class="stat-value"><strong id="overLength">0</strong><i>格</i></span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">得分</span>
+            <span class="stat-value"><strong id="overScore">0</strong></span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">吃掉小鱼</span>
+            <span class="stat-value"><strong id="overFish">0</strong><i>条</i></span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">最高长度</span>
+            <span class="stat-value"><strong id="overBest">0</strong><i>格</i></span>
+          </div>
+        </div>
+        <div class="result-breakdown" id="overBreakdown" aria-label="本次吃掉的鱼"></div>
+        <div class="over-actions">
+          <button type="button" id="btnAgain" class="btn btn-primary btn-lg">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-.7 4.4"/><path d="M20 4.5v6.8h-6.8"/></svg>
+            <span>再来一局</span>
+          </button>
+          <div class="btn-row">
+            <button type="button" id="btnScoresOver" class="btn btn-soft btn-compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11"/></svg>
+              <span>排行榜</span>
+            </button>
+            <button type="button" id="btnMenuFromOver" class="btn btn-soft btn-compact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7.5 9 7.5"/><path d="M5.5 9.8v9.7h13V9.8"/></svg>
+              <span>回到主页</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <div class="modal-layer" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+      <div class="modal-card settings-card">
+        <header class="modal-head">
+          <div>
+            <span class="modal-kicker">SETTINGS</span>
+            <h2 id="settingsTitle">游戏设置</h2>
+          </div>
+          <button type="button" class="icon-btn modal-close" data-close="settings" aria-label="关闭设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+
+        <div class="setting-group">
+          <div class="setting-label">
+            <h3>难度</h3>
+            <p>越难猫猫走得越快，吃鱼的规则不变。</p>
+          </div>
+          <div class="diff-options" role="radiogroup" aria-label="难度">
+            <button type="button" class="diff-option" data-difficulty="easy" role="radio" aria-checked="false">
+              <span class="diff-emoji" aria-hidden="true">🌱</span>
+              <b>悠闲</b>
+              <span>慢悠悠地吃鱼</span>
+            </button>
+            <button type="button" class="diff-option" data-difficulty="normal" role="radio" aria-checked="true">
+              <span class="diff-emoji" aria-hidden="true">✨</span>
+              <b>普通</b>
+              <span>越吃越快，推荐</span>
+            </button>
+            <button type="button" class="diff-option" data-difficulty="hard" role="radio" aria-checked="false">
+              <span class="diff-emoji" aria-hidden="true">🔥</span>
+              <b>高手</b>
+              <span>起步就很快</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-label">
+            <h3>猫咪皮肤</h3>
+            <p>挑一只今天陪你去吃鱼的猫。</p>
+          </div>
+          <div class="skin-options" role="radiogroup" aria-label="猫咪皮肤">
+            <button type="button" class="skin-option" data-skin="starcat" role="radio" aria-checked="true">
+              <canvas class="skin-preview" data-skin="starcat" width="112" height="112" aria-hidden="true"></canvas>
+              <span>星芒猫猫</span>
+            </button>
+            <button type="button" class="skin-option" data-skin="dragoncat" role="radio" aria-checked="false">
+              <canvas class="skin-preview" data-skin="dragoncat" width="112" height="112" aria-hidden="true"></canvas>
+              <span>白龙猫猫</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <h3>音效</h3>
+            <p>吃鱼、道具和小小的胜利旋律。</p>
+          </div>
+          <button type="button" class="switch" id="setSound" role="switch" aria-checked="true" aria-label="音效开关"><span></span></button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <h3>背景音乐</h3>
+            <p>随池塘阶段自动切换的 8-bit 轻快小曲。</p>
+          </div>
+          <button type="button" class="switch" id="setMusic" role="switch" aria-checked="true" aria-label="背景音乐开关"><span></span></button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <h3>音量</h3>
+            <p>觉得吵就轻轻一点。</p>
+          </div>
+          <div class="volume-wrap">
+            <input id="setVolume" type="range" min="0" max="100" step="5" value="70" aria-label="音量">
+            <output id="setVolumeOut" for="setVolume">70%</output>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <h3>休闲模式</h3>
+            <p>只想放松地吃鱼：撞到自己不会结束，而是长度减半，并短暂无敌保护你脱身。不会记入排行榜。</p>
+          </div>
+          <button type="button" class="switch" id="setCasual" role="switch" aria-checked="false" aria-label="休闲模式开关"><span></span></button>
+        </div>
+
+        <div class="setting-row setting-row--last">
+          <div class="setting-label">
+            <h3>网格辅助线</h3>
+            <p>淡淡的格子，帮你算清楚下一口。</p>
+          </div>
+          <button type="button" class="switch" id="setGrid" role="switch" aria-checked="true" aria-label="网格辅助线开关"><span></span></button>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-primary btn-wide" data-close="settings">好啦</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 排行榜 -->
+    <div class="modal-layer" id="modal-scores" role="dialog" aria-modal="true" aria-labelledby="scoresTitle" aria-hidden="true">
+      <div class="modal-card scores-card">
+        <header class="modal-head">
+          <div>
+            <span class="modal-kicker">LEADERBOARD</span>
+            <h2 id="scoresTitle">本机排行榜</h2>
+          </div>
+          <button type="button" class="icon-btn modal-close" data-close="scores" aria-label="关闭排行榜">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+        <div class="score-best">
+          <span class="score-best-label">本机最高长度</span>
+          <span class="score-best-value"><strong id="scoreBest">—</strong><i>格</i></span>
+        </div>
+        <ol class="score-list" id="scoreList" aria-label="前十名纪录"></ol>
+        <div class="score-empty" id="scoreEmpty" hidden>
+          <span class="score-empty-art" aria-hidden="true">🐟</span>
+          <p>还没有记录，池塘在等你的第一口鱼。</p>
+        </div>
+        <footer class="modal-foot modal-foot--spread">
+          <button type="button" class="btn btn-text" id="btnClearScores">清空纪录</button>
+          <button type="button" class="btn btn-soft btn-compact" data-close="scores">关闭</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- 玩法说明 -->
+    <div class="modal-layer" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true">
+      <div class="modal-card help-card">
+        <header class="modal-head">
+          <div>
+            <span class="modal-kicker">HOW TO PLAY</span>
+            <h2 id="helpTitle">怎么玩</h2>
+          </div>
+          <button type="button" class="icon-btn modal-close" data-close="help" aria-label="关闭玩法说明">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+
+        <div class="help-content">
+          <section class="help-section">
+            <h3><span aria-hidden="true">🐾</span> 操作</h3>
+            <ul class="help-list">
+              <li><b>方向键</b> 或 <b>W A S D</b> 控制猫猫；触屏在<b>下半屏任意位置按住</b>即可唤出虚拟摇杆拖动转向，上半屏也支持滑动。</li>
+              <li>不能直接 180° 掉头，但可以快速连按两个方向，来一个漂亮的急转弯。</li>
+              <li><kbd>P</kbd> 或 <kbd>Esc</kbd> 暂停；切到别的标签页时会自动暂停。</li>
+            </ul>
+          </section>
+          <section class="help-section">
+            <h3><span aria-hidden="true">🐟</span> 池塘里有什么</h3>
+            <ul class="help-fish">
+              <li><span class="legend-icon legend-icon--normal">🐟</span><span><b>普通鱼</b> 最常见，+1 长度、+10 分。</span></li>
+              <li><span class="legend-icon legend-icon--gold">🐠</span><span><b>金鱼</b> 闪着金光，+5 长度、+25 分。</span></li>
+              <li><span class="legend-icon legend-icon--rainbow">🌈</span><span><b>彩虹鱼</b> 很少见，+50 长度、+100 分，<b>只存在 10 秒</b>后就会消失。</span></li>
+              <li><span class="legend-icon legend-icon--puffer">🐡</span><span><b>河豚</b> 会立刻缩短 3 节（最短留 3 格），还不给分。</span></li>
+            </ul>
+          </section>
+          <section class="help-section">
+            <h3><span aria-hidden="true">✨</span> 神奇道具</h3>
+            <ul class="help-powers">
+              <li><span class="power-chip power-chip--random">🎁</span><span><b>随机出现</b> 每当池塘补生成一条鱼时，都有 <b>10%</b> 的机会多出一件道具（最多同时 5 个）。限时道具按<b>真实秒数</b>计时，同类可叠加（最高 30 秒）。</span></li>
+              <li><span class="power-chip power-chip--speed">🌿</span><span><b>猫薄荷</b> 6 秒内加速 ×1.5，非常适合冲纪录。</span></li>
+              <li><span class="power-chip power-chip--slow">🧶</span><span><b>毛线球</b> 7 秒内减速 0.6 倍，转急弯更从容。</span></li>
+              <li><span class="power-chip power-chip--inv">🥫</span><span><b>无敌罐头</b> 6 秒内可以穿过自己的身体和石头；最后 2 秒闪烁，结束时若还重叠会自动保底延后。</span></li>
+              <li><span class="power-chip power-chip--blast">💥</span><span><b>爆炸果子</b> 吃到立刻炸掉一半长度（最短留 3 格），太长时救急瘦身。</span></li>
+              <li><span class="power-chip power-chip--magnet">🧲</span><span><b>吸鱼铃铛</b> 8 秒内自动吸附周围好鱼（贴心避开河豚）。</span></li>
+              <li><span class="power-chip power-chip--smash">🐾</span><span><b>碎石猫爪</b> 8 秒内撞上石头或浮木直接拍碎并加分（每格 +5 分）。</span></li>
+              <li><span class="power-chip power-chip--double">🌟</span><span><b>双倍星铃</b> 10 秒内吃鱼与碎石得分 ×2，冲刺高阶段神器。</span></li>
+              <li><span class="power-chip power-chip--party">🎵</span><span><b>鱼群小笛</b> 立刻在附近召唤 4 条金鱼和 1 条彩虹鱼开派对！</span></li>
+              <li><span class="power-chip power-chip--freeze">🧊</span><span><b>冰霜鱼干</b> 8 秒内冻结彩虹鱼的 10 秒倒计时（轻微减速）。</span></li>
+              <li><span class="power-chip power-chip--mystery">🎁</span><span><b>神秘盲盒</b> 随机开出惊喜效果，还能把场上河豚变回好鱼！</span></li>
+            </ul>
+          </section>
+          <section class="help-section help-tips">
+            <h3><span aria-hidden="true">💡</span> 小贴士</h3>
+            <p>池塘里散布着形状各异的<b>石头与浮木</b>，撞到它们或自己的身体就结束啦（不过尾巴<b>正要离开</b>的那一格是安全的）。吃鱼会一节一节长出来，越长走得越快——转弯前记得留好空间，<b>无敌罐头</b>也能短暂穿过石头和身体哦。<br>如果只想悠闲地玩，可以在设置里打开<b>休闲模式</b>：撞到自己或障碍物时猫猫不会结束游戏，而是长度减半、短暂无敌，再慢慢长回来。</p>
+          </section>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-primary btn-wide" data-close="help">知道啦，去开吃！</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;display:grid;place-items:center;background:#fffdf6;color:#28352e;font-family:sans-serif;padding:24px;text-align:center;z-index:999">
+      <p>猫猫需要 JavaScript 才能出门吃鱼，请在浏览器中启用它后再刷新页面。</p>
+    </div>
+  </noscript>
+
+  <!-- 普通 classic script（非 ES module）：file:// 直接双击 index.html 也能完整游玩 -->
+  <script src="js/config.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/bgm.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
